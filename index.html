@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Sales Tax Teller — free offline register-tax audit</title>
+<meta name="description" content="A free, offline, single-file tool that recomputes every register row's sales tax at the rate actually in effect that day, and prices what the drawer is short by filing period. From Build It With AI, Episode 45.">
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="%237C2437"/><path d="M12 54V30a20 20 0 0 1 40 0v24" fill="none" stroke="%23D9A31B" stroke-width="5"/><path d="M22 54V34m10 20V30m10 24V34" stroke="%23D9A31B" stroke-width="4"/><rect x="10" y="54" width="44" height="5" fill="%23D9A31B"/></svg>'>
+<style>
+:root{--paper:#f6f1e7;--panel:#fffdf7;--ink:#2b2117;--muted:#7a6a55;--wine:#7c2437;--wine-deep:#5a1826;
+--gold:#d9a31b;--gold-ink:#8a6410;--rule:#d9cdb8;--grille:rgba(124,36,55,.14);
+--shadow:0 1px 0 rgba(43,33,23,.08),0 10px 24px -18px rgba(43,33,23,.45);
+--serif:"Iowan Old Style",Charter,Georgia,"Times New Roman",serif;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme: dark){:root{--paper:#171210;--panel:#201915;--ink:#efe6d6;--muted:#a8977e;
+--wine:#b24a60;--wine-deep:#d0697e;--gold:#d9a31b;--gold-ink:#e0b33e;--rule:#3d322a;--grille:rgba(217,163,27,.10);
+--shadow:0 1px 0 rgba(0,0,0,.4),0 10px 24px -18px rgba(0,0,0,.8)}}
+*{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);line-height:1.5;
+background-image:radial-gradient(rgba(124,36,55,.035) 1px,transparent 1px);background-size:22px 22px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header{background:var(--wine);color:#f6ecd9;border-bottom:3px solid var(--gold);padding:10px 0}
+header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .name{font-variant:small-caps;letter-spacing:.04em;font-weight:700;font-size:19px}
+header .pill{font-family:var(--sans);font-size:11.5px;border:1px solid rgba(246,236,217,.5);border-radius:999px;padding:3px 10px}
+.arch{position:relative;background:var(--panel);border:1px solid var(--rule);box-shadow:var(--shadow);
+border-radius:170px 170px 10px 10px;padding:52px 26px 30px;text-align:center;margin:36px 0 28px;overflow:hidden}
+.arch::before{content:"";position:absolute;inset:0;height:130px;border-radius:inherit;pointer-events:none;
+background:repeating-linear-gradient(90deg,var(--grille) 0 3px,transparent 3px 26px);
+-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+.eyebrow{font-family:var(--sans);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-ink);margin:0 0 10px}
+h1{font-size:clamp(28px,5vw,46px);line-height:1.08;margin:0 0 14px}
+h1 em{font-style:normal;color:var(--wine)}
+.lede{max-width:600px;margin:0 auto 22px;color:var(--muted);font-size:17px}
+.cta{display:inline-block;background:var(--gold);color:#2b2117;text-decoration:none;font-family:var(--sans);
+font-weight:750;font-size:16px;border-radius:8px;padding:14px 30px;margin:4px 8px}
+.cta.ghost{background:transparent;border:1.5px solid var(--gold);color:var(--ink)}
+.ruled{border:0;border-top:3px double var(--gold);width:120px;margin:26px auto 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:26px 0}
+@media(max-width:680px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;box-shadow:var(--shadow);padding:18px}
+.card h2{font-variant:small-caps;letter-spacing:.05em;font-size:18px;margin:0 0 8px}
+.card p{font-family:var(--sans);font-size:14px;color:var(--muted);margin:0}
+.card .num{font-family:var(--mono)}
+footer{margin:40px 0 28px;border-top:1px solid var(--rule);padding-top:16px;font-family:var(--sans);font-size:12.5px;color:var(--muted)}
+a{color:var(--wine)} @media (prefers-color-scheme: dark){a{color:var(--gold-ink)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <span class="name">The Sales Tax Teller</span>
+  <span class="pill">runs offline · files stay on your computer</span>
+</div></header>
+<main class="wrap">
+  <div class="arch">
+    <p class="eyebrow">Build It With AI · Free Tool · Episode 45</p>
+    <h1>The state counts your drawer <em>at its rate</em>, not your register's.</h1>
+    <p class="lede">One offline page. It reads your register's sales export and your own rate history,
+    recomputes every row's tax at the rate actually in effect that day, and prints what to set aside —
+    by filing period, with every wrong row named.</p>
+    <a class="cta" href="Sales_Tax_Teller.html">Open the Teller</a>
+    <a class="cta ghost" href="sales-tax-teller-kit.zip">Download the whole kit</a>
+    <hr class="ruled">
+  </div>
+  <div class="grid">
+    <div class="card"><h2>What it caught at the sample shop</h2>
+      <p>Pennywhistle Toy &amp; Hobby (fictional): the register kept the old rate for three and a half
+      months after a mid-year change, a delivery fee was never taxed all year, and one exempt-certificate
+      order was charged <span class="num">$56.10</span> it shouldn't have been. Net:
+      <span class="num">$307.65</span> to set aside — 4.7% of what's owed.</p></div>
+    <div class="card"><h2>It refuses what it can't read</h2>
+      <p>Bad dates, blank orders, TBD amounts — refused by file and line, never guessed. Feed it a
+      wrecked file and it withholds every finding behind DO NOT TRUST THIS AUDIT.</p></div>
+    <div class="card"><h2>Two engines had to agree</h2>
+      <p>A rival implementation was written blind from the spec in Python. 144 full audits, 33,052
+      compared values, zero disagreements — plus the two wrong builds the AI wrote first, kept runnable
+      in the kit with their lies labeled.</p></div>
+    <div class="card"><h2>Your files never leave</h2>
+      <p>No uploads, no account, no network. The page works from two CSVs and your browser. CSV export
+      and print built in. Not tax, legal or financial advice.</p></div>
+  </div>
+  <footer>
+    <p>From <a href="https://www.youtube.com/@jonathangatz">Build It With AI</a> — Episode 45 ·
+    <a href="https://jonathangeorgegatz.github.io/tools/">more free tools</a> ·
+    sample data is fictional (Pennywhistle Toy &amp; Hobby).</p>
+  </footer>
+</main>
+</body>
+</html>

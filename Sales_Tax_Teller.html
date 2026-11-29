@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Sales Tax Teller — free register-tax audit (Build It With AI, Ep 45)</title>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="%237C2437"/><path d="M12 54V30a20 20 0 0 1 40 0v24" fill="none" stroke="%23D9A31B" stroke-width="5"/><path d="M22 54V34m10 20V30m10 24V34" stroke="%23D9A31B" stroke-width="4"/><rect x="10" y="54" width="44" height="5" fill="%23D9A31B"/></svg>'>
+<style>
+:root{
+  --paper:#f6f1e7; --panel:#fffdf7; --ink:#2b2117; --muted:#7a6a55;
+  --wine:#7c2437; --wine-deep:#5a1826; --gold:#d9a31b; --gold-ink:#8a6410;
+  --rule:#d9cdb8; --red:#a12626; --red-bg:#f7e4e0; --green:#2e6b43; --green-bg:#e6efe4;
+  --amber:#8a6410; --amber-bg:#f5ecd4; --blue:#2d5a7a;
+  --grille:rgba(124,36,55,.14); --shadow:0 1px 0 rgba(43,33,23,.08), 0 10px 24px -18px rgba(43,33,23,.45);
+  --serif:"Iowan Old Style",Charter,Georgia,"Times New Roman",serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+:root[data-theme="dark"]{
+  --paper:#171210; --panel:#201915; --ink:#efe6d6; --muted:#a8977e;
+  --wine:#b24a60; --wine-deep:#d0697e; --gold:#d9a31b; --gold-ink:#e0b33e;
+  --rule:#3d322a; --red:#e07a6a; --red-bg:#3a1d18; --green:#7fb98f; --green-bg:#1d2e22;
+  --amber:#d9b25c; --amber-bg:#33290f; --blue:#7aa7c7;
+  --grille:rgba(217,163,27,.10); --shadow:0 1px 0 rgba(0,0,0,.4), 0 10px 24px -18px rgba(0,0,0,.8);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#171210; --panel:#201915; --ink:#efe6d6; --muted:#a8977e;
+  --wine:#b24a60; --wine-deep:#d0697e; --gold:#d9a31b; --gold-ink:#e0b33e;
+  --rule:#3d322a; --red:#e07a6a; --red-bg:#3a1d18; --green:#7fb98f; --green-bg:#1d2e22;
+  --amber:#d9b25c; --amber-bg:#33290f; --blue:#7aa7c7;
+  --grille:rgba(217,163,27,.10); --shadow:0 1px 0 rgba(0,0,0,.4), 0 10px 24px -18px rgba(0,0,0,.8);
+}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper); color:var(--ink); font-family:var(--serif); line-height:1.45;
+  background-image:radial-gradient(rgba(124,36,55,.035) 1px, transparent 1px); background-size:22px 22px;}
+.wrap{max-width:1060px; margin:0 auto; padding:0 16px}
+a{color:var(--wine)} :root[data-theme="dark"] a{color:var(--gold-ink)}
+button{font:inherit}
+.num{font-family:var(--mono); font-variant-numeric:tabular-nums}
+
+/* brand bar */
+#brandbar{position:sticky; top:0; z-index:40; background:var(--wine); color:#f6ecd9;
+  border-bottom:3px solid var(--gold)}
+#brandbar .wrap{display:flex; align-items:center; gap:12px; padding:9px 16px; flex-wrap:wrap}
+#brandbar .name{font-size:19px; letter-spacing:.04em; font-variant:small-caps; font-weight:700}
+#brandbar .pill{font-family:var(--sans); font-size:11.5px; border:1px solid rgba(246,236,217,.5);
+  border-radius:999px; padding:3px 10px; opacity:.95}
+#brandbar .spacer{flex:1}
+#brandbar a{color:#f6ecd9; font-family:var(--sans); font-size:12.5px}
+#toggleTheme{background:transparent; color:#f6ecd9; border:1px solid rgba(246,236,217,.5);
+  border-radius:999px; padding:3px 12px; cursor:pointer; font-family:var(--sans); font-size:12px; min-height:28px}
+
+/* teller-window hero */
+#hero{position:relative; padding:34px 0 10px}
+.archband{position:relative; background:var(--panel); border:1px solid var(--rule); box-shadow:var(--shadow);
+  border-radius:170px 170px 10px 10px; padding:46px 26px 24px; text-align:center; overflow:hidden}
+.archband::before{content:""; position:absolute; inset:0;
+  background:repeating-linear-gradient(90deg, var(--grille) 0 3px, transparent 3px 26px);
+  border-radius:inherit; height:130px; pointer-events:none;
+  -webkit-mask-image:linear-gradient(#000,transparent); mask-image:linear-gradient(#000,transparent)}
+.eyebrow{font-family:var(--sans); font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold-ink); margin:0 0 10px}
+#hero h1{font-size:clamp(27px,4.6vw,44px); line-height:1.08; margin:0 0 12px; font-weight:700}
+#hero h1 em{font-style:normal; color:var(--wine)}
+#hero p.lede{max-width:640px; margin:0 auto; color:var(--muted); font-size:16.5px}
+.ruled{border:0; border-top:3px double var(--gold); width:120px; margin:18px auto 0}
+
+/* cards */
+.card{background:var(--panel); border:1px solid var(--rule); border-radius:10px; box-shadow:var(--shadow); padding:18px}
+h2{font-variant:small-caps; letter-spacing:.05em; font-size:19px; margin:0 0 4px}
+h2 .no{color:var(--gold-ink); font-family:var(--mono); font-size:14px; margin-right:8px}
+.sub{font-family:var(--sans); color:var(--muted); font-size:13px; margin:0 0 12px}
+section{margin:26px 0}
+
+/* drop zones */
+#zones{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+@media(max-width:720px){#zones{grid-template-columns:1fr}}
+.zone{border:2px dashed var(--rule); border-radius:10px; padding:16px; text-align:center; cursor:pointer; min-height:118px;
+  display:flex; flex-direction:column; justify-content:center; gap:6px; transition:border-color .3s, background .3s; background:transparent}
+.zone:hover,.zone.drag{border-color:var(--gold); background:rgba(217,163,27,.06)}
+.zone .t{font-weight:700}
+.zone .cols{font-family:var(--mono); font-size:11.5px; color:var(--muted); word-spacing:.2em}
+.zone .got{font-family:var(--sans); font-size:13px; color:var(--green); font-weight:600}
+.zone:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+#btnSample{margin-top:14px; background:var(--wine); color:#f6ecd9; border:0; border-radius:8px; padding:12px 20px;
+  font-family:var(--sans); font-weight:650; font-size:14.5px; cursor:pointer; min-height:44px}
+#btnSample:hover{background:var(--wine-deep)}
+
+/* dials */
+#dials{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+@media(max-width:720px){#dials{grid-template-columns:1fr}}
+.dial{border:1px solid var(--rule); border-radius:10px; padding:12px 14px; background:var(--panel)}
+.dial label{display:block; font-family:var(--sans); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:6px}
+.dial select{width:100%; font-family:var(--sans); font-size:14.5px; padding:9px 10px; border:1px solid var(--rule); border-radius:7px;
+  background:var(--paper); color:var(--ink); min-height:42px}
+.dial .why{font-family:var(--sans); font-size:11.5px; color:var(--muted); margin-top:6px}
+#actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:16px}
+#btnRun{background:var(--gold); color:#2b2117; border:0; border-radius:8px; padding:12px 26px; font-family:var(--sans);
+  font-weight:750; font-size:15px; cursor:pointer; min-height:44px}
+#btnRun:hover{filter:brightness(1.06)}
+.ghost{background:transparent; border:1px solid var(--rule); color:var(--ink); border-radius:8px; padding:11px 16px;
+  font-family:var(--sans); font-size:13.5px; cursor:pointer; min-height:44px}
+.ghost:hover{border-color:var(--gold)}
+
+/* verdict banner */
+#banner{display:none; border-radius:10px; padding:16px 18px; font-family:var(--sans); font-weight:800;
+  font-size:clamp(17px,2.6vw,23px); letter-spacing:.02em; align-items:center; gap:12px}
+#banner.red{display:flex; background:var(--red-bg); color:var(--red); border:2px solid var(--red)}
+#banner.green{display:flex; background:var(--green-bg); color:var(--green); border:2px solid var(--green)}
+#banner.amber{display:flex; background:var(--amber-bg); color:var(--amber); border:2px solid var(--amber)}
+#banner .stamp{font-size:26px}
+
+/* deposit slip (signature visual) */
+#slip{position:relative; border:1px solid var(--rule); background:var(--panel); border-radius:10px; box-shadow:var(--shadow);
+  padding:20px 22px 18px; max-width:560px; margin:0 auto; background-image:repeating-linear-gradient(transparent 0 27px, var(--grille) 27px 28px)}
+#slip .head{display:flex; justify-content:space-between; align-items:baseline; border-bottom:3px double var(--gold); padding-bottom:6px; margin-bottom:10px}
+#slip .head .t{font-variant:small-caps; font-weight:700; letter-spacing:.06em}
+#slip .head .d{font-family:var(--mono); font-size:12px; color:var(--muted)}
+#slip .row{display:flex; justify-content:space-between; font-size:15.5px; padding:3px 0}
+#slip .row .lab{color:var(--muted)}
+#slip .row.total{border-top:1px solid var(--rule); margin-top:6px; padding-top:8px; font-weight:700; font-size:17px}
+#slip .row.total .num{color:var(--wine)}
+#slipStamp{position:absolute; right:14px; bottom:12px; transform:rotate(-9deg); font-family:var(--sans); font-weight:900;
+  font-size:13px; letter-spacing:.1em; padding:5px 10px; border:3px solid var(--red); color:var(--red); border-radius:6px; opacity:0; transition:opacity .3s}
+#slipStamp.on{opacity:.9}
+#slipStamp.ok{border-color:var(--green); color:var(--green)}
+
+/* KPIs */
+#kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:14px}
+@media(max-width:860px){#kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{border:1px solid var(--rule); border-radius:10px; padding:14px 16px; background:var(--panel); box-shadow:var(--shadow)}
+.kpi .v{font-family:var(--mono); font-variant-numeric:tabular-nums; font-size:clamp(22px,3vw,30px); font-weight:700; margin:2px 0 6px; line-height:1.1}
+.kpi .v.hot{color:var(--red)}
+.kpi .l{font-family:var(--sans); font-size:11.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--muted)}
+.kpi .c{font-family:var(--sans); font-size:12px; color:var(--muted)}
+
+/* tables */
+.tscroll{overflow-x:auto}
+table{border-collapse:collapse; width:100%; font-size:14px}
+th{font-family:var(--sans); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
+  text-align:left; border-bottom:2px solid var(--gold); padding:7px 10px; white-space:nowrap}
+td{padding:8px 10px; border-bottom:1px solid var(--rule); vertical-align:top}
+tr:hover td{background:rgba(217,163,27,.05)}
+td.money,th.money{text-align:right; font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:nowrap}
+td .why{display:block; font-family:var(--sans); font-size:12px; color:var(--muted)}
+.chip{display:inline-block; font-family:var(--sans); font-size:10.5px; font-weight:800; letter-spacing:.07em; border-radius:4px; padding:2px 7px; margin-right:4px; white-space:nowrap}
+.chip.under{background:var(--red-bg); color:var(--red)}
+.chip.over{background:var(--amber-bg); color:var(--amber)}
+.chip.untaxed{background:var(--red-bg); color:var(--red); outline:1px solid var(--red)}
+.chip.exempt{background:var(--amber-bg); color:var(--amber); outline:1px solid var(--amber)}
+.chip.info{background:var(--green-bg); color:var(--green)}
+.gap-neg{color:var(--green)}
+.gap-pos{color:var(--red)}
+
+/* refusals + self-audit */
+#refusals li{font-family:var(--mono); font-size:13px; padding:3px 0}
+#selfAudit{display:flex; flex-wrap:wrap; gap:8px}
+#selfAudit .sa{font-family:var(--sans); font-size:12.5px; border-radius:999px; padding:5px 12px; border:1px solid var(--rule)}
+#selfAudit .sa.ok{background:var(--green-bg); color:var(--green)}
+#selfAudit .sa.bad{background:var(--red-bg); color:var(--red); font-weight:700}
+
+#emptyState{text-align:center; color:var(--muted); font-family:var(--sans); font-size:14.5px; padding:34px 10px}
+#results{display:none}
+.fade{animation:fin .3s ease-out}
+@keyframes fin{from{opacity:0; transform:translateY(4px)}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){ *{animation:none!important; transition:none!important} }
+
+footer{margin:44px 0 28px; border-top:1px solid var(--rule); padding-top:16px; font-family:var(--sans); font-size:12.5px; color:var(--muted)}
+footer a{color:inherit}
+@media print{
+  #brandbar,#zones,#btnSample,#dials,#actions,footer .noprint,#emptyState{display:none!important}
+  body{background:#fff; color:#000} .card{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<header id="brandbar">
+  <div class="wrap">
+    <span class="name">The Sales Tax Teller</span>
+    <span class="pill">runs offline · files stay on your computer</span>
+    <span class="spacer"></span>
+    <a href="https://jonathangeorgegatz.github.io/tools/">More free tools</a>
+    <button id="toggleTheme" aria-label="Switch light or dark">Light / Dark</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="hero">
+    <div class="archband">
+      <p class="eyebrow">Build It With AI · Free Tool · Episode 45</p>
+      <h1>The state counts your drawer <em>at its rate</em>, not your register's.</h1>
+      <p class="lede">Give the Teller your register's sales export and your own rate history. It recomputes every
+      row's tax at the rate that was actually in effect that day, and prices what the drawer is short — or over — by filing period.</p>
+      <hr class="ruled">
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">01</span>The two files</h2>
+    <p class="sub">Drag a file onto a window, click to browse, or audit the sample shop first.</p>
+    <div id="zones">
+      <div class="zone" id="dropSales" tabindex="0" role="button" aria-label="Load sales export CSV">
+        <span class="t">Sales export</span>
+        <span class="cols">Date · Order · Item · Amount · Tax · Type · Exempt Ref</span>
+        <span class="got" id="gotSales"></span>
+      </div>
+      <div class="zone" id="dropRates" tabindex="0" role="button" aria-label="Load rate schedule CSV">
+        <span class="t">Your rate schedule</span>
+        <span class="cols">Effective · Rate</span>
+        <span class="got" id="gotRates"></span>
+      </div>
+    </div>
+    <input type="file" id="fileSales" accept=".csv,text/csv" hidden>
+    <input type="file" id="fileRates" accept=".csv,text/csv" hidden>
+    <button id="btnSample">Try the sample business — Pennywhistle Toy &amp; Hobby</button>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">02</span>The owner's dials</h2>
+    <p class="sub">Your call, not the software's. The totals always count everything; the dials decide what gets your attention.</p>
+    <div id="dials">
+      <div class="dial">
+        <label for="dialTolerance">Rounding tolerance</label>
+        <select id="dialTolerance">
+          <option value="0">0¢ — every penny answers</option>
+          <option value="1" selected>1¢ — forgive register rounding</option>
+          <option value="2">2¢ — forgive sloppy rounding</option>
+        </select>
+        <div class="why">How far a row's tax may sit from the recomputed figure before it is a finding.</div>
+      </div>
+      <div class="dial">
+        <label for="dialSpotlight">Spotlight floor</label>
+        <select id="dialSpotlight">
+          <option value="0">$0 — list every finding</option>
+          <option value="100" selected>$1 — list gaps of a dollar or more</option>
+          <option value="500">$5 — big fish only</option>
+        </select>
+        <div class="why">Smaller gaps still count in every total; they just stay out of the table.</div>
+      </div>
+      <div class="dial">
+        <label for="dialCadence">Filing cadence</label>
+        <select id="dialCadence">
+          <option value="monthly" selected>Monthly</option>
+          <option value="quarterly">Quarterly</option>
+        </select>
+        <div class="why">How your state has you file — it decides which return each gap lands on.</div>
+      </div>
+    </div>
+    <div id="actions">
+      <button id="btnRun">Count the drawer</button>
+      <button id="btnCsv" class="ghost">Download findings (CSV)</button>
+      <button id="btnPrint" class="ghost">Print / PDF</button>
+    </div>
+  </section>
+
+  <div id="emptyState">Nothing counted yet — load your two files, or try the sample business.</div>
+
+  <div id="results">
+    <section>
+      <div id="banner" role="alert"><span class="stamp">⬤</span><span id="bannerText"></span></div>
+    </section>
+
+    <section>
+      <div id="slip">
+        <div class="head"><span class="t">Set-Aside Slip</span><span class="d" id="slipSpan"></span></div>
+        <div class="row"><span class="lab">Tax the state will count</span><span class="num" id="slipOwed"></span></div>
+        <div class="row"><span class="lab">Tax the register collected</span><span class="num" id="slipCollected"></span></div>
+        <div class="row total"><span>Set aside before filing</span><span class="num" id="slipGap"></span></div>
+        <span id="slipStamp">SHORT</span>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="no">03</span>The count</h2>
+      <div id="kpis"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="no">04</span>By filing period</h2>
+      <p class="sub">What each return should carry, what the register took, and the difference you cover (or carry) at filing.</p>
+      <div class="tscroll"><table id="periodsTable">
+        <thead><tr><th>Period</th><th class="money">State will count</th><th class="money">Register collected</th><th class="money">Gap</th><th class="money">Rows</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="no">05</span>Findings</h2>
+      <p class="sub" id="findingsSub"></p>
+      <div class="tscroll"><table id="findingsTable">
+        <thead><tr><th>Order</th><th>Date</th><th>Flags</th><th class="money">Amount</th><th class="money">Tax taken</th><th class="money">Tax due</th><th class="money">Gap</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="no">06</span>Parked, loud</h2>
+      <p class="sub">Rows the Teller will not fold into anyone's totals — each one named.</p>
+      <div class="tscroll"><table id="parkedTable">
+        <thead><tr><th>What</th><th>Order</th><th>Date</th><th class="money">Amount</th><th>Note</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="no">07</span>Refused rows</h2>
+      <p class="sub">Unreadable rows are refused by file and line — never guessed at.</p>
+      <ul id="refusals"></ul>
+    </section>
+
+    <section class="card">
+      <h2><span class="no">08</span>Self-audit</h2>
+      <p class="sub">The Teller re-counts its own work before it shows you anything. If any check fails, every finding is withheld.</p>
+      <div id="selfAudit"></div>
+    </section>
+  </div>
+
+  <footer>
+    <p>Built on <a href="https://www.youtube.com/@jonathangatz">Build It With AI</a> — Episode 45.
+    This page reads your files and changes nothing. It checks arithmetic against the rate schedule
+    <em>you</em> provide; what is taxable in your state, and what you file, stays between you and your
+    accountant. Not tax, legal or financial advice.</p>
+  </footer>
+</main>
+
+<script>
+/* The Sales Tax Teller — engine (Build It With AI, Episode 45)
+   Pure function: window.ENGINE.audit(salesCsv, ratesCsv, opts) per SPEC.md.
+   Money in integer cents; rates in integer millionths. No DOM, no network. */
+(function (root) {
+  "use strict";
+
+  // ---------- CSV ----------
+  function parseCsv(text) {
+    if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+    const rows = []; let field = "", row = [], inQ = false, i = 0;
+    while (i < text.length) {
+      const c = text[i];
+      if (inQ) {
+        if (c === '"') { if (text[i + 1] === '"') { field += '"'; i += 2; continue; } inQ = false; i++; continue; }
+        field += c; i++; continue;
+      }
+      if (c === '"') { inQ = true; i++; continue; }
+      if (c === ",") { row.push(field); field = ""; i++; continue; }
+      if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(field); rows.push(row); field = ""; row = []; i++; continue;
+      }
+      field += c; i++;
+    }
+    row.push(field); rows.push(row);
+    while (rows.length && rows[rows.length - 1].every(f => f.trim() === "")) rows.pop();
+    return rows;
+  }
+  function headerIndex(header) {
+    const idx = {};
+    header.forEach((h, k) => { const key = h.trim().toLowerCase(); if (!(key in idx)) idx[key] = k; });
+    return idx;
+  }
+
+  // ---------- parsing primitives ----------
+  const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  function leap(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+  function daysIn(y, m) { return m === 2 && leap(y) ? 29 : DAYS[m - 1]; }
+  // returns "YYYY-MM-DD" or null
+  function parseDate(s) {
+    s = (s || "").trim();
+    let y, m, d, mm;
+    if ((mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s))) { y = +mm[1]; m = +mm[2]; d = +mm[3]; }
+    else if ((mm = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s))) { m = +mm[1]; d = +mm[2]; y = +mm[3]; }
+    else return null;
+    if (m < 1 || m > 12 || d < 1 || d > daysIn(y, m)) return null;
+    return y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+  }
+  // cents or null; negatives returned as negative (caller refuses)
+  function parseCents(s) {
+    s = (s || "").replace(/[$,\s]/g, "");
+    if (!/^-?\d+(\.\d{1,2})?$/.test(s)) return null;
+    const neg = s[0] === "-"; if (neg) s = s.slice(1);
+    const [w, f = ""] = s.split(".");
+    const cents = parseInt(w, 10) * 100 + (f.length === 0 ? 0 : f.length === 1 ? +f * 10 : +f);
+    return neg ? -cents : cents;
+  }
+  // rate in millionths or null; null on >4dp, non-numeric; negative/>25 returned for caller to refuse
+  function parseRateMicro(s) {
+    s = (s || "").trim();
+    if (s.endsWith("%")) s = s.slice(0, -1).trim();
+    if (!/^-?\d+(\.\d{1,4})?$/.test(s)) return null;
+    const neg = s[0] === "-"; if (neg) s = s.slice(1);
+    const [w, f = ""] = s.split(".");
+    const micro = parseInt(w, 10) * 10000 + Math.round(+((f + "0000").slice(0, 4)));
+    return { micro: neg ? -micro : micro };
+  }
+  function keyOf(s) { return (s || "").trim().replace(/\s+/g, " ").toUpperCase(); }
+  function periodOf(date, cadence) {
+    const y = date.slice(0, 4), m = +date.slice(5, 7);
+    return cadence === "quarterly" ? y + "-Q" + (Math.floor((m - 1) / 3) + 1) : y + "-" + String(m).padStart(2, "0");
+  }
+  function expectedTax(amountCents, rateMicro) {
+    return Math.floor((amountCents * rateMicro + 500000) / 1000000);
+  }
+
+  // ---------- the audit ----------
+  function audit(salesCsv, ratesCsv, opts) {
+    opts = opts || {};
+    const tol = "toleranceCents" in opts ? opts.toleranceCents : 1;
+    const spot = "spotlightCents" in opts ? opts.spotlightCents : 100;
+    const cadence = opts.cadence || "monthly";
+
+    if (!salesCsv || !salesCsv.trim()) return { error: "empty file: sales" };
+    if (!ratesCsv || !ratesCsv.trim()) return { error: "empty file: rates" };
+
+    const sRows = parseCsv(salesCsv), rRows = parseCsv(ratesCsv);
+    const sIdx = headerIndex(sRows[0] || []), rIdx = headerIndex(rRows[0] || []);
+    for (const col of ["Date", "Order", "Amount", "Tax"])
+      if (!(col.toLowerCase() in sIdx)) return { error: "missing required column: " + col + " (sales)" };
+    for (const col of ["Effective", "Rate"])
+      if (!(col.toLowerCase() in rIdx)) return { error: "missing required column: " + col + " (rates)" };
+
+    const refusals = [];
+    const refuse = (file, line, reason) => refusals.push({ file, line, reason });
+
+    // rates
+    const keptRates = []; const seenEff = new Set();
+    for (let i = 1; i < rRows.length; i++) {
+      const line = i + 1, row = rRows[i];
+      const get = c => (row[rIdx[c]] !== undefined ? row[rIdx[c]] : "");
+      const eff = parseDate(get("effective"));
+      if (!eff) { refuse("rates", line, "bad date"); continue; }
+      const r = parseRateMicro(get("rate"));
+      if (!r || r.micro < 0 || r.micro > 250000) { refuse("rates", line, "bad rate"); continue; }
+      if (seenEff.has(eff)) { refuse("rates", line, "duplicate effective date"); continue; }
+      seenEff.add(eff);
+      keptRates.push({ line, effective: eff, rateMicro: r.micro });
+    }
+    keptRates.sort((a, b) => a.effective < b.effective ? -1 : a.effective > b.effective ? 1 : 0);
+    const earliestEff = keptRates.length ? keptRates[0].effective : null;
+    function rateOn(date) { // date >= earliestEff guaranteed by refusal
+      let best = null;
+      for (const r of keptRates) { if (r.effective <= date) best = r; else break; }
+      return best;
+    }
+
+    // sales
+    const kept = []; // kept sales rows (pre-dup)
+    for (let i = 1; i < sRows.length; i++) {
+      const line = i + 1, row = sRows[i];
+      const get = c => (row[sIdx[c]] !== undefined ? row[sIdx[c]] : "");
+      const date = parseDate(get("date"));
+      if (!date) { refuse("sales", line, "bad date"); continue; }
+      const order = get("order").trim();
+      if (!order) { refuse("sales", line, "blank order"); continue; }
+      const amount = parseCents(get("amount"));
+      if (amount === null || amount < 0) { refuse("sales", line, "bad amount"); continue; }
+      const tax = parseCents(get("tax"));
+      if (tax === null || tax < 0) { refuse("sales", line, "bad tax"); continue; }
+      const typeRaw = ("type" in sIdx ? get("type") : "").trim().toLowerCase();
+      if (typeRaw !== "" && typeRaw !== "sale" && typeRaw !== "refund") { refuse("sales", line, "bad type"); continue; }
+      if (earliestEff === null || date < earliestEff) { refuse("sales", line, "no rate in effect"); continue; }
+      kept.push({
+        line, date, order, key: keyOf(order), amountCents: amount, taxCents: tax,
+        type: typeRaw === "refund" ? "refund" : "sale",
+        exemptRef: ("exempt ref" in sIdx ? get("exempt ref") : "").trim(),
+        item: ("item" in sIdx ? get("item") : "").trim()
+      });
+    }
+
+    // duplicates
+    const duplicates = []; const keptFinal = [];
+    const dupMap = new Map(); // sig -> {line, used}
+    for (const r of kept) {
+      const sig = [r.key, r.date, r.amountCents, r.taxCents, r.type].join("|");
+      const prev = dupMap.get(sig);
+      if (prev && !prev.used) {
+        prev.used = true;
+        duplicates.push({ order: r.key, heldLine: r.line, matchedLine: prev.line, date: r.date, amountCents: r.amountCents });
+        continue;
+      }
+      dupMap.set(sig, { line: r.line, used: false }); // this row is now the available explainer
+      keptFinal.push(r);
+    }
+
+    // refund matching
+    const firstSaleByKey = new Map();
+    for (const r of keptFinal) if (r.type === "sale" && !firstSaleByKey.has(r.key)) firstSaleByKey.set(r.key, r);
+    const orphanRefunds = [], overRefunds = [];
+    const refundedByKey = new Map();
+    const counted = [];
+    for (const r of keptFinal) {
+      if (r.type === "refund") {
+        const sale = firstSaleByKey.get(r.key);
+        if (!sale) { orphanRefunds.push({ line: r.line, order: r.key, date: r.date, amountCents: r.amountCents, taxCents: r.taxCents }); continue; }
+        const run = refundedByKey.get(r.key) || 0;
+        if (run + r.amountCents > sale.amountCents) {
+          overRefunds.push({ line: r.line, order: r.key, date: r.date, amountCents: r.amountCents, taxCents: r.taxCents, saleLine: sale.line });
+          continue;
+        }
+        refundedByKey.set(r.key, run + r.amountCents);
+        r.matchedSale = sale;
+      }
+      counted.push(r);
+    }
+
+    // classification
+    function classify(r) {
+      let expected, rateRow;
+      if (r.type === "sale") {
+        rateRow = rateOn(r.date);
+        expected = r.exemptRef ? 0 : expectedTax(r.amountCents, rateRow.rateMicro);
+      } else {
+        rateRow = rateOn(r.matchedSale.date);
+        expected = (r.exemptRef || r.matchedSale.exemptRef) ? 0 : expectedTax(r.amountCents, rateRow.rateMicro);
+      }
+      const diff = r.type === "sale" ? r.taxCents - expected : expected - r.taxCents;
+      let kind = null, gap = 0;
+      if (diff < -tol) { kind = "under"; gap = -diff; }
+      else if (diff > tol) { kind = "over"; gap = diff; }
+      const untaxed = r.type === "sale" && r.taxCents === 0 && !r.exemptRef && expected > tol;
+      const taxedExempt = r.type === "sale" && !!r.exemptRef && r.taxCents > tol;
+      return { expected, diff, kind, gap, untaxed, taxedExempt, rateRow };
+    }
+
+    const findings = [];
+    let owed = 0, collected = 0, under = 0, over = 0;
+    let underCount = 0, overCount = 0, untaxedCount = 0, taxedExemptCount = 0, cleanCount = 0, underSpotlightCount = 0;
+    const periodMap = new Map();
+    let first = null, last = null;
+    for (const r of counted) {
+      const c = classify(r);
+      const sign = r.type === "sale" ? 1 : -1;
+      owed += sign * c.expected; collected += sign * r.taxCents;
+      const p = periodOf(r.date, cadence);
+      const pe = periodMap.get(p) || { period: p, owedCents: 0, collectedCents: 0, gapCents: 0, rowCount: 0 };
+      pe.owedCents += sign * c.expected; pe.collectedCents += sign * r.taxCents; pe.rowCount++;
+      periodMap.set(p, pe);
+      if (first === null || r.date < first) first = r.date;
+      if (last === null || r.date > last) last = r.date;
+      if (c.kind === "under") { underCount++; under += c.gap; if (c.untaxed) untaxedCount++; }
+      else if (c.kind === "over") { overCount++; over += c.gap; if (c.taxedExempt) taxedExemptCount++; }
+      else { cleanCount++; continue; }
+      if (c.gap >= spot) {
+        findings.push({
+          line: r.line, order: r.key, date: r.date, type: r.type,
+          amountCents: r.amountCents, taxCents: r.taxCents, expectedCents: c.expected,
+          gapCents: c.gap, kind: c.kind, untaxed: c.untaxed, taxedExempt: c.taxedExempt,
+          rateMicro: c.rateRow.rateMicro, rateDate: c.rateRow.effective
+        });
+      } else underSpotlightCount++;
+    }
+    const periods = [...periodMap.values()].sort((a, b) => a.period < b.period ? -1 : 1);
+    periods.forEach(p => { p.gapCents = p.owedCents - p.collectedCents; });
+    const gap = owed - collected;
+
+    findings.sort((a, b) => b.gapCents - a.gapCents || a.line - b.line);
+    refusals.sort((a, b) => (a.file === b.file ? a.line - b.line : a.file === "rates" ? -1 : 1));
+    orphanRefunds.sort((a, b) => a.line - b.line);
+    overRefunds.sort((a, b) => a.line - b.line);
+    duplicates.sort((a, b) => a.order < b.order ? -1 : a.order > b.order ? 1 : a.heldLine - b.heldLine);
+
+    const absGap = Math.abs(gap);
+    const gapPct = owed > 0 ? Math.floor((absGap * 2000 + owed) / (2 * owed)) / 10 : 0;
+    const banner = owed > 0 && absGap * 100 > owed;
+
+    // ---- self-audit ----
+    const totalRows = (sRows.length - 1) + (rRows.length - 1);
+    const refusedN = refusals.length, heldN = duplicates.length;
+    const checks = [];
+    checks.push({ name: "refusal rate <= 10%", pass: refusedN * 10 <= totalRows });
+    {
+      let po = 0, pc = 0, pg = true;
+      for (const p of periods) { po += p.owedCents; pc += p.collectedCents; if (p.gapCents !== p.owedCents - p.collectedCents) pg = false; }
+      checks.push({ name: "money conservation", pass: po === owed && pc === collected && pg && gap === owed - collected });
+    }
+    {
+      let ok = true;
+      let o2 = 0, c2 = 0, u2 = 0, v2 = 0, uc = 0, oc2 = 0, cc = 0;
+      for (let i = counted.length - 1; i >= 0; i--) {
+        const r = counted[i]; const c = classify(r);
+        const sign = r.type === "sale" ? 1 : -1;
+        o2 += sign * c.expected; c2 += sign * r.taxCents;
+        if (c.kind === "under") { uc++; u2 += c.gap; }
+        else if (c.kind === "over") { oc2++; v2 += c.gap; }
+        else cc++;
+      }
+      ok = o2 === owed && c2 === collected && u2 === under && v2 === over &&
+           uc === underCount && oc2 === overCount && cc === cleanCount;
+      checks.push({ name: "recount", pass: ok });
+    }
+    {
+      const used = new Set(); let ok = true;
+      const lines = new Set(keptFinal.map(r => r.line));
+      for (const d of duplicates) {
+        if (!lines.has(d.matchedLine) || d.matchedLine === d.heldLine || used.has(d.matchedLine)) { ok = false; break; }
+        used.add(d.matchedLine);
+      }
+      checks.push({ name: "duplicate explainers", pass: ok });
+    }
+    const pass = checks.every(c => c.pass);
+
+    const out = {
+      rows: { total: totalRows, kept: totalRows - refusedN - heldN, refused: refusedN, held: heldN },
+      refusals,
+      rates: keptRates.map(r => ({ line: r.line, effective: r.effective, rateMicro: r.rateMicro })),
+      findings, periods, orphanRefunds, overRefunds, duplicates,
+      totals: {
+        owedCents: owed, collectedCents: collected, gapCents: gap,
+        underCents: under, overCents: over,
+        underCount, overCount, untaxedCount, taxedExemptCount, cleanCount,
+        underSpotlightCount, gapPct
+      },
+      banner,
+      selfAudit: { pass, checks },
+      span: { first, last }
+    };
+    if (!pass) {
+      out.findings = []; out.periods = []; out.orphanRefunds = []; out.overRefunds = []; out.duplicates = [];
+      out.totals = null; out.banner = false; out.withheld = true;
+    }
+    return out;
+  }
+
+  const ENGINE = { audit };
+  if (typeof module !== "undefined" && module.exports) module.exports = ENGINE;
+  else root.ENGINE = ENGINE;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+/* ---- embedded sample (Pennywhistle Toy & Hobby — fictional) ---- */
+const SAMPLE_SALES = "Date,Order,Item,Amount,Tax,Type,Exempt Ref\n2026-01-02,ORD-1004,\"Slot car track, full loop\",470.66,38.83,,\n2026-01-03,ORD-1005,\"Kite, box\",65.40,5.40,,\n2026-01-05,ORD-1006,\"Chemistry lab, deluxe\",429.82,35.46,,\n2026-01-06,ORD-1007,Building-brick castle crate,341.79,28.19,,\n2026-01-07,ORD-1009,Building-brick castle crate,397.16,32.77,,\n2026-01-07,ORD-1011,Craft bead chest,47.07,3.88,,\n2026-01-07,ORD-1014,\"Puzzle, 1000 pc\",27.40,2.26,,\n2026-01-08,ORD-1017,\"Dollhouse, three-story\",691.34,57.04,,\n2026-01-09,ORD-1021,Board game night bundle,130.19,10.76,,\n2023-05-14,ORD-311,\"Telescope, starter (year typo)\",289.00,23.12,,\n2026-01-10,ORD-1023,Balsa glider fleet,194.03,16.01,,\n2026-01-12,ORD-1024,Rocket engines 3-pack,40.41,3.33,,\n2026-01-13,ORD-1028,\"Telescope, starter\",612.94,50.57,,\n2026-02-30,ORD-1480,\"Puzzle, 1000 pc\",24.00,1.98,,\n2026-01-14,ORD-1030,\"Chemistry lab, deluxe\",249.69,20.60,,\n2026-01-15,ORD-1032,\"Chemistry lab, deluxe\",276.09,22.78,,\n2026-01-16,ORD-1034,Craft bead chest,85.50,7.05,,\n2026-01-17,ORD-1037,Craft bead chest,62.36,5.14,,\n2026-01-17,ORD-1039,Model rocket club pack,397.51,32.78,,\n2026-01-19,ORD-1043,\"Slot car track, full loop\",707.28,58.35,,\n2026-01-20,ORD-1007,Refund \u2014 Building-brick castle crate,341.79,28.20,refund,\n2026-01-20,ORD-1047,Paint-and-brush set,40.46,3.34,,\n2026-01-20,ORD-1891,Little Sprouts Daycare order,438.00,0.00,,EX-104\n2026-01-21,ORD-1051,RC rock crawler kit,636.61,52.52,,\n2026-01-23,ORD-1053,Heirloom wooden train set,641.83,52.95,,\n2026-01-23,ORD-1056,Card sleeves + mat,28.49,2.35,,\n2026-01-24,ORD-1057,Card sleeves + mat,69.50,5.73,,\n2026-01-26,ORD-1060,\"Kite, box\",56.32,4.65,,\n2026-01-29,ORD-1063,\"Slot car track, full loop\",500.69,41.31,,\n2026-01-29,ORD-1065,\"Puzzle, 1000 pc\",56.73,4.69,,\n2026-01-30,ORD-1068,Plush fox,32.23,2.66,,\n2026-01-31,ORD-1071,\"Slot car track, full loop\",653.08,53.88,,\n2026-02-02,ORD-1072,Craft bead chest,94.15,7.77,,\n2026-02-02,ORD-1074,Card sleeves + mat,82.46,6.80,,\n2026-02-03,ORD-1077,Board game night bundle,67.52,5.58,,\n2026-02-04,ORD-1081,\"Yo-yo, pro\",31.44,2.59,,\n2026-02-05,ORD-1085,Craft bead chest,39.76,3.28,,\n2026-02-06,ORD-1087,Card sleeves + mat,31.83,2.63,,\n2026-02-06,ORD-1090,Plush fox,37.83,3.12,,\n2026-02-06,ORD-1092,\"Dollhouse, three-story\",771.24,63.63,,\n2026-02-06,ORD-1095,HO-scale locomotive,577.02,47.59,,\n2026-02-07,ORD-1098,Craft bead chest,38.05,3.14,,\n2026-02-09,ORD-1099,\"Kite, box\",42.94,3.54,,\n2026-02-10,ORD-1071,\"Refund \u2014 Slot car track, full loop\",653.08,53.88,refund,\n2026-02-10,ORD-1101,Marble run add-on,61.58,5.10,,\n2026-02-10,ORD-1103,Heirloom wooden train set,426.46,35.18,,\n2026-02-12,ORD-1106,Paint-and-brush set,57.50,4.74,,\n2026-02-13,ORD-1107,RC rock crawler kit,622.56,51.36,,\n2026-02-13,ORD-1111,Board game night bundle,85.41,7.05,,\n2026-02-13,ORD-1113,\"Kite, box\",51.67,4.25,,\n2026-02-14,ORD-1114,\"Yo-yo, pro\",28.25,2.33,,\n2026-02-17,ORD-1116,Plush fox,38.47,3.17,,\n2026-02-17,ORD-1832,Assembly & delivery,185.00,0.00,,\n2026-02-17,ORD-1893,Little Sprouts Daycare order,314.00,0.00,,EX-104\n2026-02-18,ORD-1118,Craft bead chest,58.95,4.86,,\n2026-02-18,ORD-1121,\"Telescope, starter\",341.82,28.20,,\n2026-02-19,ORD-1123,Board game night bundle,145.61,12.01,,\n2026-02-20,ORD-1124,Plush fox,34.52,2.85,,\n2026-02-23,ORD-1127,\"Yo-yo, pro\",40.03,3.30,,\n2026-02-24,ORD-1129,\"Slot car track, full loop\",605.79,49.98,,\n2026-02-25,ORD-1130,Marble run add-on,59.54,4.91,,\n2026-02-25,ORD-1131,Marble run add-on,68.52,5.64,,\n2026-1-5,ORD-1203,Plush fox,18.00,1.49,,\n2026-02-26,ORD-1134,\"Puzzle, 1000 pc\",48.66,4.01,,\n2026-02-27,ORD-1136,\"Dollhouse, three-story\",680.28,56.12,,\n2026-02-28,ORD-1139,Rocket engines 3-pack,35.80,2.95,,\n2026-03-02,ORD-1141,\"Chemistry lab, deluxe\",426.76,35.21,,\n2026-03-03,ORD-1107,Refund \u2014 RC rock crawler kit,622.56,51.36,refund,\n2026-03-03,ORD-1142,Balsa glider fleet,248.24,20.47,,\n2026-03-03,ORD-1143,\"Kite, box\",69.77,5.76,,\n2026-03-04,ORD-1146,\"Yo-yo, pro\",20.54,1.69,,\n2026-03-04,ORD-1150,Marble run add-on,35.68,2.94,,\n2026-03-04,ORD-1834,Assembly & delivery,85.00,0.00,,\n2026-03-05,ORD-1153,\"Puzzle, 1000 pc\",40.21,3.32,,\n2026-03-07,ORD-1154,Rocket engines 3-pack,30.91,2.55,,\n2026-03-09,ORD-1155,\"Kite, box\",31.08,2.55,,\n2026-03-09,ORD-1159,Paint-and-brush set,62.65,5.17,,\n2026-03-10,ORD-1162,Plush fox,42.66,3.52,,\n2026-03-10,ORD-1164,HO-scale locomotive,459.41,37.90,,\n2026-03-11,ORD-1166,\"Dollhouse, three-story\",869.15,71.70,,\n2026-03-11,ORD-1168,Rocket engines 3-pack,25.66,2.11,,\n2026-03-12,ORD-1169,Card sleeves + mat,35.16,2.90,,\n2026-03-13,ORD-1171,Marble run add-on,48.83,4.03,,\n2026-03-13,ORD-1173,\"Chemistry lab, deluxe\",255.72,21.10,,\n2026-03-14,ORD-1175,Balsa glider fleet,253.64,20.93,,\n2026-03-14,ORD-1178,Balsa glider fleet,303.62,25.05,,\n2026-03-14,ORD-688,Refund \u2014 gift set (2025 order),64.99,5.36,refund,\n2026-03-16,ORD-1142,Refund \u2014 Balsa glider fleet,248.24,20.48,refund,\n2026-03-16,ORD-1181,HO-scale locomotive,350.02,28.88,,\n2026-03-17,ORD-1183,HO-scale locomotive,440.52,36.35,,\n2026-03-17,ORD-1186,Marble run add-on,38.28,3.17,,\n2026-03-18,ORD-1189,\"Puzzle, 1000 pc\",30.90,2.55,,\n2026-03-19,ORD-1190,Board game night bundle,139.51,11.51,,\n2026-03-19,ORD-1836,Assembly & delivery,85.00,0.00,,\n2026-03-20,ORD-1194,Craft bead chest,72.71,6.00,,\n2026-03-21,ORD-1197,\"Telescope, starter\",609.48,50.28,,\n2026-03-23,ORD-1198,Model rocket club pack,329.07,27.15,,\n2026-03-23,ORD-1200,Heirloom wooden train set,489.10,40.35,,\n2026-03-23,ORD-1204,\"Dollhouse, three-story\",487.67,40.23,,\n2026-03-24,ORD-1205,Paint-and-brush set,51.30,4.23,,\n2026-03-25,ORD-1209,Marble run add-on,97.83,8.07,,\n2026-03-25,ORD-1213,Paint-and-brush set,35.10,2.90,,\n2026-03-26,ORD-1181,Refund \u2014 HO-scale locomotive,175.00,14.44,refund,\n2026-03-26,ORD-1214,RC rock crawler kit,923.08,76.15,,\n2026-03-27,ORD-1218,Plush fox,21.97,1.80,,\n2026-03-30,ORD-1219,Plush fox,38.48,3.17,,\n2026-04-01,ORD-1220,Card sleeves + mat,66.45,5.48,,\n2026-04-02,ORD-1223,Rocket engines 3-pack,24.13,1.99,,\n2026-04-02,ORD-1225,\"Slot car track, full loop\",613.61,50.62,,\n2026-04-03,ORD-1229,Marble run add-on,90.65,7.48,,\n2026-04-03,ORD-1233,Card sleeves + mat,54.58,4.50,,\n2026-04-04,ORD-1237,Plush fox,39.80,3.28,,\n2026-04-06,ORD-1240,Paint-and-brush set,25.55,2.11,,\n2026-04-07,ORD-1244,\"Slot car track, full loop\",764.61,63.08,,\n2026-04-07,ORD-1838,Assembly & delivery,120.00,0.00,,\n2026-04-07,ORD-1897,Little Sprouts Daycare order,522.50,0.00,,EX-104\n2026-04-08,ORD-1245,\"Chemistry lab, deluxe\",308.21,25.43,,\n2026-04-09,ORD-1839,Assembly & delivery,85.00,0.00,,\n2026-04-10,ORD-1248,Craft bead chest,72.21,5.96,,\n2026-04-22,,\"Kite, box\",32.00,2.64,,\n2026-04-11,ORD-1249,Plush fox,41.86,3.45,,\n2026-04-11,ORD-1253,Rocket engines 3-pack,39.53,3.27,,\n2026-04-13,ORD-1257,\"Yo-yo, pro\",20.98,1.73,,\n2026-04-13,ORD-1258,\"Chemistry lab, deluxe\",425.02,35.05,,\n2026-04-13,ORD-1262,\"Yo-yo, pro\",34.78,2.87,,\n2026-04-14,ORD-1263,RC rock crawler kit,573.62,47.32,,\n2026-04-14,ORD-1265,\"Yo-yo, pro\",29.46,2.43,,\n2026-04-15,ORD-1268,\"Telescope, starter\",422.36,34.84,,\n2026-04-16,ORD-1269,\"Kite, box\",68.15,5.62,,\n2026-04-16,ORD-1272,\"Puzzle, 1000 pc\",42.62,3.52,,\n2026-04-17,ORD-1276,\"Dollhouse, three-story\",746.25,61.57,,\n2026-04-18,ORD-1278,Heirloom wooden train set,692.35,57.12,,\n2026-04-20,ORD-1280,\"Telescope, starter\",325.82,26.86,,\n2026-04-21,ORD-1282,Board game night bundle,63.84,5.27,,\n2026-04-22,ORD-1284,Card sleeves + mat,25.95,2.14,,\n2026-04-23,ORD-1285,Plush fox,31.94,2.63,,\n2026-04-24,ORD-1288,Building-brick castle crate,415.15,34.25,,\n2026-04-24,ORD-1840,Assembly & delivery,85.00,0.00,,\n2026-04-27,ORD-1292,Heirloom wooden train set,626.89,51.72,,\n2026-04-28,ORD-1295,Craft bead chest,60.87,5.02,,\n2026-04-29,ORD-1298,\"Kite, box\",31.95,2.64,,\n2026-04-29,ORD-1302,\"Telescope, starter\",400.75,33.06,,\n2026-04-29,ORD-1305,Plush fox,40.24,3.32,,\n2026-04-30,ORD-1309,Card sleeves + mat,32.42,2.67,,\n2026-05-01,ORD-1312,\"Chemistry lab, deluxe\",221.22,18.25,,\n2026-05-01,ORD-1312,\"Chemistry lab, deluxe\",221.22,18.25,,\n2026-05-02,ORD-1316,HO-scale locomotive,481.10,39.69,,\n2026-05-04,ORD-1318,\"Puzzle, 1000 pc\",25.89,2.13,,\n2026-05-05,ORD-1322,\"Kite, box\",27.27,2.25,,\n2026-05-06,ORD-1326,Board game night bundle,83.20,6.86,,\n2026-05-06,ORD-1328,\"Dollhouse, three-story\",558.97,46.12,,\n2026-05-06,ORD-1332,\"Telescope, starter\",360.95,29.78,,\n2026-05-07,ORD-1333,\"Kite, box\",32.07,2.65,,\n2026-05-07,ORD-1844,Assembly & delivery,95.00,0.00,,\n2026-05-08,ORD-1334,Heirloom wooden train set,389.59,32.14,,\n2026-05-09,ORD-1338,\"Dollhouse, three-story\",659.80,54.43,,\n2026-05-11,ORD-1342,\"Puzzle, 1000 pc\",24.22,2.00,,\n2026-05-12,ORD-1343,Craft bead chest,80.61,6.66,,\n2026-05-12,ORD-1846,Assembly & delivery,185.00,0.00,,\n2026-05-14,ORD-1347,Craft bead chest,60.85,5.02,,\n2026-05-14,ORD-1348,Model rocket club pack,322.68,26.62,,\n2026-05-15,ORD-1350,\"Dollhouse, three-story\",823.21,67.91,,\n2026-05-15,ORD-1351,\"Dollhouse, three-story\",500.03,41.25,,\n2026-05-15,ORD-1354,\"Telescope, starter\",547.73,45.19,,\n2026-05-16,ORD-1355,Board game night bundle,147.77,12.18,,\n2026-05-18,ORD-1357,Craft bead chest,89.07,7.34,,\n2026-05-19,ORD-1899,Little Sprouts Daycare order,198.00,0.00,,EX-104\n2026-05-20,ORD-1359,Marble run add-on,54.44,4.49,,\n2026-05-21,ORD-1360,\"Kite, box\",57.12,4.71,,\n2026-05-22,ORD-1364,Heirloom wooden train set,791.57,65.30,,\n2026-05-25,ORD-1365,RC rock crawler kit,525.10,43.32,,\n2026-05-30,ORD-1688,Board game night bundle,-12.00,0.99,,\n2026-05-25,ORD-1366,\"Yo-yo, pro\",31.28,2.58,,\n2026-05-25,ORD-1370,Building-brick castle crate,277.68,22.91,,\n2026-05-27,ORD-1373,\"Yo-yo, pro\",23.75,1.96,,\n2026-05-28,ORD-1375,Card sleeves + mat,38.23,3.15,,\n2026-05-29,ORD-1378,\"Puzzle, 1000 pc\",29.20,2.41,,\n2026-05-30,ORD-1381,Model rocket club pack,355.62,29.34,,\n2026-06-01,ORD-1383,Building-brick castle crate,282.02,23.27,,\n2026-06-01,ORD-1387,\"Yo-yo, pro\",35.91,2.96,,\n2026-06-02,ORD-1391,\"Telescope, starter\",502.36,41.44,,\n2026-06-03,ORD-1392,HO-scale locomotive,552.31,45.57,,\n2026-06-03,ORD-1396,Heirloom wooden train set,380.23,31.37,,\n2026-06-04,ORD-1398,\"Kite, box\",44.84,3.70,,\n2026-06-05,ORD-1401,Plush fox,22.55,1.86,,\n2026-06-05,ORD-1402,Rocket engines 3-pack,19.83,1.63,,\n2026-06-06,ORD-1850,Assembly & delivery,95.00,0.00,,\n2026-06-08,ORD-1392,Refund \u2014 HO-scale locomotive,552.31,45.57,refund,\n2026-06-08,ORD-1405,\"Slot car track, full loop\",451.22,37.23,,\n2026-06-08,ORD-1409,Marble run add-on,98.50,8.13,,\n2026-06-08,ORD-1410,Plush fox,31.26,2.58,,\n2026-06-09,ORD-1414,Craft bead chest,68.00,5.59,,\n2026-06-09,ORD-1851,Assembly & delivery,65.00,0.00,,\n2026-06-10,ORD-1416,RC rock crawler kit,866.61,71.50,,\n2026-06-11,ORD-1418,Plush fox,32.11,2.65,,\n2026-06-12,ORD-1420,\"Slot car track, full loop\",513.05,42.33,,\n2026-06-12,ORD-1422,Paint-and-brush set,48.82,4.03,,\n2026-06-13,ORD-1425,HO-scale locomotive,670.66,55.33,,\n2026-06-15,ORD-1392,Refund \u2014 goodwill (entered twice?),25.00,2.06,refund,\n2026-06-15,ORD-1428,Card sleeves + mat,63.47,5.25,,\n2026-06-16,ORD-1432,RC rock crawler kit,481.02,39.68,,\n2026-06-16,ORD-1435,Building-brick castle crate,331.63,27.36,,\n2026-06-16,ORD-1437,\"Telescope, starter\",493.00,40.67,,\n2026-06-17,ORD-1439,Marble run add-on,81.60,6.74,,\n2026-06-18,ORD-1441,Card sleeves + mat,66.65,5.50,,\n2026-06-19,ORD-1445,Rocket engines 3-pack,29.79,2.46,,\n2026-06-20,ORD-1446,\"Slot car track, full loop\",519.01,42.80,,\n2026-06-20,ORD-1450,\"Slot car track, full loop\",698.76,57.66,,\n2026-06-22,ORD-1451,Craft bead chest,82.14,6.78,,\n2026-06-22,ORD-1453,Card sleeves + mat,38.96,3.21,,\n2026-06-22,ORD-1454,Marble run add-on,57.71,4.77,,\n2026-06-23,ORD-1396,Refund \u2014 Heirloom wooden train set,380.23,31.37,refund,\n2026-06-23,ORD-1455,Board game night bundle,97.70,8.06,,\n2026-06-23,ORD-1459,Card sleeves + mat,26.27,2.17,,\n2026-06-23,ORD-1461,Board game night bundle,126.92,10.47,,\n2026-06-23,ORD-1903,Little Sprouts Daycare order,612.00,0.00,,EX-104\n2026-06-24,ORD-1464,Balsa glider fleet,332.13,27.40,,\n2026-06-24,ORD-1852,Assembly & delivery,120.00,0.00,,\n2026-06-25,ORD-1467,Marble run add-on,81.93,6.76,,\n2026-06-26,ORD-1468,HO-scale locomotive,598.26,49.36,,\n2026-06-26,ORD-1469,\"Puzzle, 1000 pc\",48.19,3.98,,\n2026-06-27,ORD-1473,Plush fox,39.70,3.27,,\n2026-06-27,ORD-1475,Model rocket club pack,503.12,41.51,,\n2026-06-27,ORD-1477,Balsa glider fleet,341.53,28.18,,\n2026-06-27,ORD-1855,Assembly & delivery,85.00,0.00,,\n2026-06-29,ORD-1480,Card sleeves + mat,37.72,3.11,,\n2026-06-29,ORD-1483,RC rock crawler kit,827.19,68.24,,\n2026-06-30,ORD-1487,Rocket engines 3-pack,27.38,2.26,,\n2026-07-01,ORD-1488,Rocket engines 3-pack,23.61,1.95,,\n2026-07-01,ORD-1857,Assembly & delivery,145.00,0.00,,\n2026-07-02,ORD-1489,Rocket engines 3-pack,44.06,3.63,,\n2026-07-02,ORD-1860,Assembly & delivery,65.00,0.00,,\n2026-08-19,ORD-2502,RC spare axle,36.00,TBD,,\n2026-07-03,ORD-1491,Paint-and-brush set,62.58,5.16,,\n2026-07-04,ORD-1492,Marble run add-on,41.82,3.45,,\n2026-07-04,ORD-1494,Plush fox,27.65,2.28,,\n2026-07-04,ORD-1864,Assembly & delivery,85.00,0.00,,\n2026-07-06,ORD-1497,\"Slot car track, full loop\",625.55,51.61,,\n2026-07-07,ORD-1501,\"Puzzle, 1000 pc\",57.44,4.74,,\n2026-07-07,ORD-1503,\"Kite, box\",58.12,4.79,,\n2026-07-07,ORD-1507,\"Yo-yo, pro\",20.49,1.69,,\n2026-07-07,ORD-1868,Assembly & delivery,185.00,0.00,,\n2026-07-08,ORD-1416,Refund \u2014 RC rock crawler kit,866.61,75.83,refund,\n2026-07-08,ORD-1511,\"Slot car track, full loop\",622.72,51.37,,\n2026-07-09,ORD-1513,Paint-and-brush set,35.40,2.92,,\n2026-07-10,ORD-1515,Rocket engines 3-pack,29.84,2.46,,\n2026-07-10,ORD-1517,\"Dollhouse, three-story\",800.36,66.03,,\n2026-07-11,ORD-1518,Paint-and-brush set,41.62,3.43,,\n2026-07-11,ORD-2214,Heirloom wooden train set,415.00,34.24,,\n2026-07-13,ORD-1522,Balsa glider fleet,350.84,28.94,,\n2026-07-13,ORD-1523,\"Kite, box\",62.30,5.14,,\n2026-07-14,ORD-1524,\"Puzzle, 1000 pc\",32.46,2.68,,\n2026-07-14,ORD-1872,Assembly & delivery,95.00,0.00,,\n2026-07-15,ORD-1526,Rocket engines 3-pack,47.12,3.89,,\n2026-07-17,ORD-1530,\"Puzzle, 1000 pc\",34.76,2.87,,\n2026-07-18,ORD-1532,Rocket engines 3-pack,35.42,2.92,,\n2026-07-20,ORD-1535,Craft bead chest,78.87,6.51,,\n2026-07-20,ORD-1539,Plush fox,41.69,3.44,,\n2026-07-20,ORD-1540,RC rock crawler kit,941.28,77.66,,\n2026-07-22,ORD-1542,HO-scale locomotive,464.05,38.28,,\n2026-07-22,ORD-1544,\"Yo-yo, pro\",26.90,2.22,,\n2026-07-23,ORD-1548,\"Chemistry lab, deluxe\",274.16,22.62,,\n2026-07-23,ORD-1873,Assembly & delivery,145.00,0.00,,\n2026-07-24,ORD-1551,\"Dollhouse, three-story\",523.57,43.19,,\n2026-07-25,ORD-1552,Plush fox,25.80,2.13,,\n2026-07-25,ORD-1554,HO-scale locomotive,497.93,41.08,,\n2026-07-27,ORD-1557,\"Yo-yo, pro\",33.16,2.74,,\n2026-07-28,ORD-1559,Plush fox,22.01,1.82,,\n2026-07-29,ORD-1560,Heirloom wooden train set,553.87,45.69,,\n2026-07-29,ORD-1564,Paint-and-brush set,57.16,4.72,,\n2026-07-31,ORD-1568,\"Kite, box\",73.24,6.04,,\n2026-08-02,ORD-1542,Refund \u2014 HO-scale locomotive,464.05,38.28,refund,\n2026-08-04,ORD-1572,\"Yo-yo, pro\",28.60,2.36,,\n2026-08-05,ORD-1575,Craft bead chest,86.46,7.13,,\n2026-08-06,ORD-1578,Balsa glider fleet,237.59,19.60,,\n2026-08-06,ORD-1580,Craft bead chest,71.32,5.88,,\n2026-08-08,ORD-1583,\"Yo-yo, pro\",15.09,1.24,,\n2026-08-08,ORD-1874,Assembly & delivery,65.00,0.00,,\n2026-08-10,ORD-1587,Craft bead chest,78.76,6.49,,\n2026-08-11,ORD-1588,Card sleeves + mat,50.16,4.14,,\n2026-08-11,ORD-1906,Little Sprouts Daycare order,387.50,0.00,,EX-104\n2026-08-12,ORD-1591,\"Dollhouse, three-story\",755.76,62.35,,\n2026-08-12,ORD-1595,Heirloom wooden train set,761.96,62.86,,\n2026-08-13,ORD-1598,\"Kite, box\",68.81,5.69,,\n2026-09-03,ORD-2570,Craft bead chest,41.00,3.38,void,\n2026-08-14,ORD-1601,RC rock crawler kit,618.49,51.03,,\n2026-08-14,ORD-1604,\"Slot car track, full loop\",526.18,43.40,,\n2026-08-17,ORD-1606,\"Chemistry lab, deluxe\",451.91,37.28,,\n2026-08-18,ORD-1609,\"Telescope, starter\",439.82,36.29,,\n2026-08-19,ORD-1610,Marble run add-on,94.63,7.81,,\n2026-08-20,ORD-1611,\"Kite, box\",49.49,4.08,,\n2026-08-21,ORD-1612,Building-brick castle crate,350.52,28.92,,\n2026-08-21,ORD-1616,Marble run add-on,61.29,5.06,,\n2026-08-22,ORD-1618,HO-scale locomotive,731.94,60.39,,\n2026-08-24,ORD-1620,\"Dollhouse, three-story\",571.48,47.15,,\n2026-08-25,ORD-1621,Craft bead chest,76.11,6.28,,\n2026-08-25,ORD-1623,HO-scale locomotive,651.16,53.72,,\n2026-08-26,ORD-1624,\"Yo-yo, pro\",41.50,3.42,,\n2026-08-27,ORD-1626,Plush fox,18.88,1.56,,\n2026-08-28,ORD-1627,Rocket engines 3-pack,47.16,3.89,,\n2026-08-28,ORD-1630,\"Dollhouse, three-story\",572.06,47.19,,\n2026-08-29,ORD-1632,Plush fox,21.48,1.77,,\n2026-08-31,ORD-1633,Heirloom wooden train set,570.03,47.03,,\n2026-09-01,ORD-1634,RC rock crawler kit,963.64,79.50,,\n2026-09-02,ORD-1638,Board game night bundle,71.93,5.93,,\n2026-09-02,ORD-1641,Board game night bundle,79.88,6.59,,\n2026-09-03,ORD-1642,Board game night bundle,89.14,7.35,,\n2026-09-03,ORD-1643,Building-brick castle crate,539.42,44.50,,\n2026-09-04,ORD-1878,Assembly & delivery,95.00,0.00,,\n2026-09-05,ORD-1606,\"Refund \u2014 Chemistry lab, deluxe\",451.91,37.28,refund,\n2026-09-05,ORD-1647,\"Puzzle, 1000 pc\",45.49,3.75,,\n2026-09-07,ORD-1648,Plush fox,33.04,2.73,,\n2026-09-07,ORD-1649,Craft bead chest,72.52,5.98,,\n2026-09-08,ORD-1651,Card sleeves + mat,75.86,6.26,,\n2026-09-09,ORD-1653,Paint-and-brush set,62.52,5.17,,\n2026-09-10,ORD-1655,\"Puzzle, 1000 pc\",47.34,3.91,,\n2026-09-11,ORD-1659,Rocket engines 3-pack,30.02,2.48,,\n2026-09-11,ORD-1663,Plush fox,23.86,1.98,,\n2026-09-12,ORD-1667,Craft bead chest,44.98,3.71,,\n2026-09-14,ORD-1669,Balsa glider fleet,269.82,22.26,,\n2026-09-15,ORD-1671,\"Puzzle, 1000 pc\",54.04,4.46,,\n2026-09-15,ORD-1908,Little Sprouts Daycare order,444.00,0.00,,EX-104\n2026-09-16,ORD-1675,Rocket engines 3-pack,35.57,2.93,,\n2026-09-17,ORD-1678,Marble run add-on,77.45,6.40,,\n2026-09-18,ORD-1679,Card sleeves + mat,57.50,4.74,,\n2026-09-19,ORD-1682,Board game night bundle,88.46,7.30,,\n2026-09-19,ORD-1879,Assembly & delivery,85.00,0.00,,\n2026-09-21,ORD-1684,Paint-and-brush set,30.56,2.52,,\n2026-09-22,ORD-1643,Refund \u2014 Building-brick castle crate,539.42,44.50,refund,\n2026-09-24,ORD-1685,Plush fox,25.69,2.12,,\n2026-09-25,ORD-1687,Board game night bundle,101.92,8.41,,\n2026-09-26,ORD-1890,Dollhouse assembly & delivery,265.00,0.00,,\n2026-09-28,ORD-1689,Marble run add-on,86.13,7.11,,\n2026-09-28,ORD-1690,\"Kite, box\",38.32,3.16,,\n2026-09-29,ORD-1694,Craft bead chest,69.77,5.76,,\n2026-09-29,ORD-1698,Building-brick castle crate,364.08,30.04,,\n2026-09-30,ORD-1699,Marble run add-on,43.50,3.59,,\n2026-09-30,ORD-1702,\"Telescope, starter\",653.89,53.95,,\n2026-10-01,ORD-1703,Board game night bundle,131.54,10.85,,\n2026-10-03,ORD-1704,Building-brick castle crate,477.44,39.39,,\n2026-10-03,ORD-1705,\"Yo-yo, pro\",37.58,3.10,,\n2026-10-05,ORD-1708,\"Chemistry lab, deluxe\",374.19,30.87,,\n2026-10-05,ORD-1709,Card sleeves + mat,35.82,2.96,,\n2026-10-05,ORD-1881,Assembly & delivery,85.00,0.00,,\n2026-10-06,ORD-1710,\"Slot car track, full loop\",470.83,38.84,,\n2026-10-06,ORD-1914,Little Sprouts Daycare order,680.00,56.10,,EX-104\n2026-10-07,ORD-1713,Craft bead chest,76.96,6.35,,\n2026-10-08,ORD-1714,Heirloom wooden train set,586.13,48.36,,\n2026-10-10,ORD-1718,Building-brick castle crate,297.72,24.56,,\n2026-10-10,ORD-1719,\"Slot car track, full loop\",753.91,62.20,,\n2026-10-12,ORD-1720,\"Telescope, starter\",448.12,36.97,,\n2026-10-13,ORD-1698,Refund \u2014 Building-brick castle crate,364.08,30.04,refund,\n2026-10-13,ORD-1723,Building-brick castle crate,454.89,37.53,,\n2026-10-14,ORD-1725,Heirloom wooden train set,433.38,35.75,,\n2026-10-15,ORD-1708,\"Refund \u2014 Chemistry lab, deluxe\",187.00,15.43,refund,\n2026-10-15,ORD-1729,\"Puzzle, 1000 pc\",54.51,4.50,,\n2026-10-16,ORD-1731,Heirloom wooden train set,615.39,50.77,,\n2026-10-17,ORD-1732,Craft bead chest,93.01,7.67,,\n2026-10-17,ORD-1735,Marble run add-on,35.87,2.96,,\n2026-10-19,ORD-1736,Paint-and-brush set,22.10,1.93,,\n2026-10-20,ORD-1885,Assembly & delivery,185.00,0.00,,\n2026-10-21,ORD-1739,Paint-and-brush set,23.01,2.01,,\n2026-10-22,ORD-1740,\"Kite, box\",71.84,6.29,,\n2026-10-24,ORD-1744,Rocket engines 3-pack,46.68,4.08,,\n2026-10-24,ORD-1747,Board game night bundle,143.49,12.57,,\n2026-10-26,ORD-1751,RC rock crawler kit,607.98,53.20,,\n2026-10-26,ORD-1755,Card sleeves + mat,64.26,5.62,,\n2026-10-27,ORD-1758,Balsa glider fleet,224.36,19.63,,\n2026-10-28,ORD-1759,Heirloom wooden train set,737.11,64.50,,\n2026-10-29,ORD-1761,\"Kite, box\",43.76,3.83,,\n2026-10-30,ORD-1763,\"Chemistry lab, deluxe\",380.33,33.28,,\n2026-10-31,ORD-1767,Craft bead chest,78.11,6.83,,\n2026-11-02,ORD-1770,Balsa glider fleet,321.52,28.13,,\n2026-11-02,ORD-1773,Model rocket club pack,446.80,39.10,,\n2026-11-03,ORD-1777,\"Chemistry lab, deluxe\",264.54,23.17,,\n2026-11-03,ORD-1910,Little Sprouts Daycare order,256.00,0.00,,EX-104\n2026-11-04,ORD-1778,Board game night bundle,148.95,13.03,,\n2026-11-05,ORD-1782,\"Chemistry lab, deluxe\",277.04,24.24,,\n2026-11-05,ORD-1783,RC rock crawler kit,719.21,62.94,,\n2026-11-06,ORD-1786,HO-scale locomotive,717.77,62.80,,\n2026-11-07,ORD-1790,Heirloom wooden train set,641.41,56.12,,\n2026-11-09,ORD-1794,Card sleeves + mat,75.54,6.61,,\n2026-11-10,ORD-1796,HO-scale locomotive,728.41,63.74,,\n2026-11-11,ORD-1800,\"Telescope, starter\",460.84,40.32,,\n2026-11-12,ORD-1804,Heirloom wooden train set,537.47,47.03,,\n2026-11-12,ORD-1807,Paint-and-brush set,51.88,4.54,,\n2026-11-13,ORD-1810,\"Chemistry lab, deluxe\",257.17,22.50,,\n2026-11-13,ORD-1813,Paint-and-brush set,28.23,2.47,,\n2026-11-14,ORD-1816,\"Kite, box\",59.99,5.25,,\n2026-11-14,ORD-1817,Craft bead chest,62.16,5.44,,\n2026-11-16,ORD-1819,\"Kite, box\",73.77,6.45,,\n2026-11-17,ORD-1821,Craft bead chest,81.59,7.14,,\n2026-11-18,ORD-1822,Plush fox,43.02,3.76,,\n2026-11-18,ORD-1823,Balsa glider fleet,300.62,26.30,,\n2026-11-18,ORD-1889,Assembly & delivery,95.00,0.00,,\n2026-11-19,ORD-1824,RC rock crawler kit,638.05,55.83,,\n2026-11-20,ORD-1827,Board game night bundle,79.59,6.96,,\n2026-11-21,ORD-1828,\"Dollhouse, three-story\",555.89,48.64,,\n";
+const SAMPLE_RATES = "Effective,Rate\n2024-01-01,8.00\n2025-01-01,8.25\n2026-07-01,8.75\n";
+</script>
+<script>
+(function(){
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const money = c => (c<0?"−$":"$") + (Math.abs(c)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const pct = m => (m/10000).toFixed(2).replace(/\.?0+$/,"") + "%";
+  let salesText = null, ratesText = null, lastResult = null;
+
+  // theme
+  const saved = (()=>{try{return localStorage.getItem("teller-theme")}catch(e){return null}})();
+  if (saved) document.documentElement.dataset.theme = saved;
+  $("#toggleTheme").addEventListener("click", ()=>{
+    const cur = document.documentElement.dataset.theme ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try{localStorage.setItem("teller-theme", next)}catch(e){}
+  });
+
+  function wireZone(zone, input, setter, label){
+    zone.addEventListener("click", ()=>input.click());
+    zone.addEventListener("keydown", e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();input.click();}});
+    ["dragover","dragenter"].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.add("drag")}));
+    ["dragleave","drop"].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.remove("drag")}));
+    zone.addEventListener("drop", e=>{ const f=e.dataTransfer.files[0]; if(f) readFile(f, setter, label); });
+    input.addEventListener("change", ()=>{ const f=input.files[0]; if(f) readFile(f, setter, label); });
+  }
+  function readFile(f, setter, label){
+    const rd = new FileReader();
+    rd.onload = ()=>{ setter(String(rd.result), f.name); };
+    rd.readAsText(f);
+  }
+  function rowsIn(text){ return Math.max(0, text.trim().split(/\r?\n/).length - 1); }
+  wireZone($("#dropSales"), $("#fileSales"), (t,n)=>{salesText=t; $("#gotSales").textContent="✓ "+n+" · "+rowsIn(t)+" rows";}, "sales");
+  wireZone($("#dropRates"), $("#fileRates"), (t,n)=>{ratesText=t; $("#gotRates").textContent="✓ "+n+" · "+rowsIn(t)+" rows";}, "rates");
+
+  $("#btnSample").addEventListener("click", ()=>{
+    salesText = SAMPLE_SALES; ratesText = SAMPLE_RATES;
+    $("#gotSales").textContent = "✓ sample sales.csv · "+rowsIn(SAMPLE_SALES)+" rows";
+    $("#gotRates").textContent = "✓ sample rates.csv · "+rowsIn(SAMPLE_RATES)+" rows";
+    run();
+  });
+  $("#btnRun").addEventListener("click", run);
+  $("#btnPrint").addEventListener("click", ()=>window.print());
+  $("#btnCsv").addEventListener("click", ()=>{
+    if(!lastResult || lastResult.error || lastResult.withheld || !lastResult.totals){ alert("Nothing to export yet."); return; }
+    const esc = v => '"' + String(v).replace(/"/g,'""') + '"';
+    const lines = [["Order","Date","Type","Kind","Flags","Amount","Tax taken","Tax due","Gap","Rate used","Rate effective"].join(",")];
+    for(const f of lastResult.findings){
+      const flags = [f.untaxed?"untaxed":"", f.taxedExempt?"taxed exempt":""].filter(Boolean).join(" ");
+      lines.push([esc(f.order), f.date, f.type, f.kind, esc(flags),
+        (f.amountCents/100).toFixed(2), (f.taxCents/100).toFixed(2), (f.expectedCents/100).toFixed(2),
+        (f.gapCents/100).toFixed(2), pct(f.rateMicro), f.rateDate].join(","));
+    }
+    const blob = new Blob([lines.join("\n")], {type:"text/csv"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "sales-tax-teller-findings.csv"; a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  function run(){
+    if(!salesText || !ratesText){ alert("Load both files first (or try the sample business)."); return; }
+    const opts = {
+      toleranceCents: +$("#dialTolerance").value,
+      spotlightCents: +$("#dialSpotlight").value,
+      cadence: $("#dialCadence").value
+    };
+    const a = ENGINE.audit(salesText, ratesText, opts);
+    lastResult = a;
+    render(a, opts);
+  }
+  ["#dialTolerance","#dialSpotlight","#dialCadence"].forEach(s=>{
+    $(s).addEventListener("change", ()=>{ if(salesText && ratesText) run(); });
+  });
+
+  function setBanner(cls, text){
+    const b = $("#banner");
+    b.className = cls; $("#bannerText").textContent = text;
+  }
+
+  function render(a, opts){
+    $("#emptyState").style.display = "none";
+    const res = $("#results"); res.style.display = "block"; res.classList.remove("fade"); void res.offsetWidth; res.classList.add("fade");
+
+    const kpis = $("#kpis"); kpis.innerHTML = "";
+    const fb = $("#findingsTable tbody"); fb.innerHTML = "";
+    const pb = $("#periodsTable tbody"); pb.innerHTML = "";
+    const xb = $("#parkedTable tbody"); xb.innerHTML = "";
+    const ru = $("#refusals"); ru.innerHTML = "";
+    const sa = $("#selfAudit"); sa.innerHTML = "";
+    $("#slipStamp").className = "";
+
+    if (a.error){
+      setBanner("red", a.error.toUpperCase());
+      ["#slipOwed","#slipCollected","#slipGap"].forEach(s=>$(s).textContent="—");
+      $("#slipSpan").textContent = "";
+      return;
+    }
+
+    // refusals (always visible)
+    if (a.refusals.length === 0) ru.innerHTML = "<li>None — every row parsed.</li>";
+    for (const r of a.refusals){
+      const li = document.createElement("li");
+      li.textContent = r.file + " line " + r.line + " — " + r.reason;
+      ru.appendChild(li);
+    }
+    // self-audit chips
+    for (const c of a.selfAudit.checks){
+      const d = document.createElement("span");
+      d.className = "sa " + (c.pass ? "ok" : "bad");
+      d.textContent = (c.pass ? "✓ " : "✗ ") + c.name;
+      sa.appendChild(d);
+    }
+
+    if (a.withheld || !a.totals){
+      setBanner("red", "DO NOT TRUST THIS AUDIT — findings withheld. " + a.rows.refused + " of " + a.rows.total + " rows refused.");
+      ["#slipOwed","#slipCollected","#slipGap"].forEach(s=>$(s).textContent="—");
+      $("#slipSpan").textContent = a.span && a.span.first ? a.span.first + " → " + a.span.last : "";
+      $("#findingsSub").textContent = "Withheld.";
+      return;
+    }
+
+    const t = a.totals;
+    // banner
+    if (a.banner) setBanner("red", "DO NOT FILE FROM THE POS TOTAL — the drawer is off by " + money(Math.abs(t.gapCents)) + " (" + t.gapPct.toFixed(1) + "% of what is owed).");
+    else if (t.underCount + t.overCount > 0) setBanner("amber", "Close, not clean — " + (t.underCount + t.overCount) + " rows collected the wrong tax (net " + money(t.gapCents) + ").");
+    else setBanner("green", "The drawer matches the law — every counted row within tolerance.");
+
+    // slip
+    $("#slipSpan").textContent = a.span.first ? a.span.first + " → " + a.span.last : "";
+    $("#slipOwed").textContent = money(t.owedCents);
+    $("#slipCollected").textContent = money(t.collectedCents);
+    $("#slipGap").textContent = money(t.gapCents);
+    const st = $("#slipStamp");
+    if (t.gapCents > 0){ st.textContent = "SHORT"; st.className = "on"; }
+    else if (t.gapCents < 0){ st.textContent = "OVER"; st.className = "on"; }
+    else { st.textContent = "BALANCED"; st.className = "on ok"; }
+
+    // KPIs
+    const kpi = (label, val, ctx, hot) => {
+      const d = document.createElement("div"); d.className = "kpi";
+      d.innerHTML = '<div class="l">'+label+'</div><div class="v'+(hot?" hot":"")+'">'+val+'</div><div class="c">'+ctx+'</div>';
+      kpis.appendChild(d);
+    };
+    kpi("Set aside before filing", money(t.gapCents), t.gapPct.toFixed(1) + "% of the " + money(t.owedCents) + " owed", t.gapCents !== 0 && a.banner);
+    kpi("Undercollected", money(t.underCents), t.underCount + " rows — " + t.untaxedCount + " never taxed at all", t.underCents > 0);
+    kpi("Overcollected", money(t.overCents), t.overCount + " rows — " + t.taxedExemptCount + " on exempt certificates", false);
+    kpi("Rows counted clean", String(t.cleanCount), a.rows.refused + " refused · " + a.rows.held + " held · " + (a.orphanRefunds.length + a.overRefunds.length) + " parked", false);
+
+    // periods
+    for (const p of a.periods){
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td class='num'>"+p.period+"</td><td class='money'>"+money(p.owedCents)+"</td><td class='money'>"+money(p.collectedCents)+
+        "</td><td class='money "+(p.gapCents>0?"gap-pos":p.gapCents<0?"gap-neg":"")+"'>"+money(p.gapCents)+"</td><td class='money'>"+p.rowCount+"</td>";
+      pb.appendChild(tr);
+    }
+
+    // findings
+    $("#findingsSub").textContent = a.findings.length + " rows at or above the spotlight · " +
+      t.underSpotlightCount + " smaller findings counted in the totals but kept out of the table.";
+    for (const f of a.findings){
+      const flags = [];
+      flags.push('<span class="chip '+f.kind+'">'+(f.kind==="under"?"UNDER":"OVER")+'</span>');
+      if (f.untaxed) flags.push('<span class="chip untaxed">NEVER TAXED</span>');
+      if (f.taxedExempt) flags.push('<span class="chip exempt">EXEMPT CERT</span>');
+      if (f.type === "refund") flags.push('<span class="chip info">REFUND</span>');
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td class='num'>"+f.order+"<span class='why'>at "+pct(f.rateMicro)+" (since "+f.rateDate+")</span></td>"+
+        "<td class='num'>"+f.date+"</td><td>"+flags.join("")+"</td>"+
+        "<td class='money'>"+money(f.amountCents)+"</td><td class='money'>"+money(f.taxCents)+"</td>"+
+        "<td class='money'>"+money(f.expectedCents)+"</td><td class='money gap-pos'>"+money(f.gapCents)+"</td>";
+      fb.appendChild(tr);
+    }
+    if (!a.findings.length) fb.innerHTML = "<tr><td colspan='7'>Nothing at or above the spotlight.</td></tr>";
+
+    // parked
+    const park = (what, o) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td>"+what+"</td><td class='num'>"+o.order+"</td><td class='num'>"+o.date+"</td><td class='money'>"+money(o.amountCents)+"</td><td class='why'>"+o.note+"</td>";
+      xb.appendChild(tr);
+    };
+    for (const o of a.orphanRefunds) park("Orphan refund", {...o, note:"no matching sale in this export (line "+o.line+")"});
+    for (const o of a.overRefunds) park("Over-refund", {...o, note:"exceeds its sale (line "+o.line+" vs sale line "+o.saleLine+")"});
+    for (const d of a.duplicates) park("Duplicate held", {order:d.order, date:d.date, amountCents:d.amountCents, note:"line "+d.heldLine+" repeats line "+d.matchedLine+" — counted once"});
+    if (!xb.children.length) xb.innerHTML = "<tr><td colspan='5'>Nothing parked.</td></tr>";
+  }
+})();
+</script>
+</body>
+</html>
