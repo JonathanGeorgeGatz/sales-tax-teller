@@ -272,6 +272,7 @@ footer a{color:inherit}
   <div id="results">
     <section>
       <div id="banner" role="alert"><span class="stamp">⬤</span><span id="bannerText"></span></div>
+      <p id="yearNote" style="display:none;margin:12px 0 0;padding:12px 14px;border:1px solid var(--amber);border-radius:10px;color:var(--amber);background:var(--amber-bg);font-size:15px"></p>
     </section>
 
     <section>
@@ -726,6 +727,7 @@ const SAMPLE_RATES = "Effective,Rate\n2024-01-01,8.00\n2025-01-01,8.25\n2026-07-
 
   function render(a, opts){
     $("#emptyState").style.display = "none";
+    $("#yearNote").style.display = "none";
     const res = $("#results"); res.style.display = "block"; res.classList.remove("fade"); void res.offsetWidth; res.classList.add("fade");
 
     const kpis = $("#kpis"); kpis.innerHTML = "";
@@ -742,6 +744,22 @@ const SAMPLE_RATES = "Effective,Rate\n2024-01-01,8.00\n2025-01-01,8.25\n2026-07-
       $("#slipSpan").textContent = "";
       return;
     }
+
+    // new-year rate check (display only; the audit itself is unchanged)
+    (function(){
+      const note = $("#yearNote"); note.style.display = "none";
+      const years = [];
+      salesText.replace(/\b(\d{4})-\d{2}-\d{2}\b|\b\d{1,2}\/\d{1,2}\/(\d{4})\b/g, (m, y1, y2) => { years.push(+(y1 || y2)); return m; });
+      if (!years.length || !a.rates || !a.rates.length) return;
+      const saleYear = Math.max(...years);
+      const newest = a.rates[a.rates.length - 1].effective;
+      if (saleYear > +newest.slice(0, 4)) {
+        note.textContent = "New year check: you have sales from " + saleYear + ", but your newest rate change is " + newest +
+          ". Many states and cities change rates on January 1. If yours did, add a row effective " + saleYear +
+          "-01-01 to your rate history and run it again; until then " + saleYear + " sales are checked at the old rate.";
+        note.style.display = "block";
+      }
+    })();
 
     // refusals (always visible)
     if (a.refusals.length === 0) ru.innerHTML = "<li>None — every row parsed.</li>";
